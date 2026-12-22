@@ -1,0 +1,17 @@
+.suite-body .panel{margin-bottom:16px}
+.suite-body .panel>button{margin:5px 7px 5px 0}
+.assistant-answer:not(:empty){background:var(--mint);border:1px solid var(--line);border-radius:12px;padding:14px;margin:12px 0}
+.suite-body .match-row span{flex:1;min-width:140px}
+.print-invoice{display:none}
+@media print{
+ body:has(.print-invoice)>*:not(.print-invoice){display:none!important}
+ body:has(.print-invoice){background:white!important;color:#192f29!important}
+ .print-invoice{display:block!important;font:14px/1.5 "Segoe UI",Arial,sans-serif;color:#192f29;padding:25px 30px;--invoice-accent:#167a67}
+ .invoice-head{display:flex;align-items:center;gap:16px;border-bottom:3px solid var(--invoice-accent);padding-bottom:20px}
+ .invoice-head img{width:65px;height:65px;object-fit:contain}
+ .invoice-head h1{margin:0;font-size:28px;color:var(--invoice-accent)}.invoice-head p{margin:4px 0 0;letter-spacing:2px;font-size:11px}
+ .invoice-info{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:24px 0}
+ .invoice-info small,.invoice-info b{display:block}.invoice-info small{color:#526b61;font-size:11px;text-transform:uppercase;letter-spacing:.7px}
+ .invoice-total{display:flex;justify-content:space-between;background:#f0f5f1;border-top:1px solid var(--invoice-accent);padding:16px;font-size:18px}
+ .print-invoice h3{margin:24px 0 4px}.print-invoice>p{white-space:pre-wrap}
+}

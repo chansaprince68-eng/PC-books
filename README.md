@@ -1,7 +1,26 @@
-# PCee Books free preview
+# PCee Books cloud setup
 
-Developed by Prince Chansa
+## Preview
 
-Deploy this repository as a Render Blueprint using `render.yaml`. The web service uses the Free plan and an in-memory database. All accounts, documents and entries disappear whenever the service restarts or spins down. Use fictional demonstration data only.
+Upload the extracted files to the root of the GitHub repository. Render can redeploy the existing preview. The default blueprint remains free and temporary. Use fictional data until durable storage and operational readiness are established.
 
-Render can spin down a free service after inactivity. See [Render free service limits](https://render.com/docs/free). This preview does not provide persistent customer books.
+## Keeping records on Render
+
+Render persistent disks require a paid service. Review the cost in your Render dashboard before choosing a plan. A disk holds the current SQLite database on one service instance.
+
+1. Choose a paid instance for the existing web service and attach a persistent disk at /var/data.
+2. Set PCEE_DATA_DIR to /var/data and PCEE_EPHEMERAL to 0 in the service environment. If the service is managed by a Blueprint, update the corresponding environment values in render.yaml so a sync preserves them.
+3. Redeploy. Existing preview data may already have disappeared. Changing the storage location does not transfer it.
+4. Establish and test a database backup and recovery process before accepting customer records.
+
+This release uses SQLite. It does not connect to PostgreSQL or provide automatic migration between database systems.
+
+## Operator desk
+
+After persistent storage is ready, create the operator account in PCee Books. Set PCEE_OPERATOR_EMAIL to that account's email in the service environment, then sign in with that account and open Business centre, Subscription. The operator can set plan prices, update customer subscription records and record payments received elsewhere.
+
+Subscriptions are administrative records. This release does not collect payments, automatically renew subscriptions or enforce plan limits. Configure a payment provider and complete billing workflows before selling automated subscriptions.
+
+## Business centre
+
+The centre includes a guided, rules-based accounting assistant, invoice branding and print-to-PDF, CSV bank matching, weighted-average stock movements, and a monthly tax review. Stock receipts credit the bank account and issues post cost of sales. Sales invoices are entered separately. Tax review displays posted amounts and requires professional verification. It does not submit returns to ZRA.
