@@ -49,6 +49,15 @@ module.exports = function createAccountingEngine(db, {id, now, send, parseAmount
     CREATE TABLE IF NOT EXISTS reminders (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), title TEXT NOT NULL, due TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);
     CREATE TABLE IF NOT EXISTS client_register (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), name TEXT NOT NULL, period_end TEXT NOT NULL, UNIQUE(workspace_id,name));
     CREATE TABLE IF NOT EXISTS money_matches (workspace_id TEXT NOT NULL REFERENCES workspaces(id), reference TEXT NOT NULL, movement INTEGER NOT NULL, journal_id TEXT NOT NULL REFERENCES journal_entries(id), PRIMARY KEY(workspace_id,reference), UNIQUE(workspace_id,journal_id));
+    CREATE TABLE IF NOT EXISTS work_orders (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), kind TEXT NOT NULL, reference TEXT NOT NULL, party TEXT NOT NULL, amount INTEGER NOT NULL, code TEXT NOT NULL, next_date TEXT NOT NULL, status TEXT NOT NULL, UNIQUE(workspace_id,reference));
+    CREATE TABLE IF NOT EXISTS order_runs (order_id TEXT NOT NULL REFERENCES work_orders(id), run_date TEXT NOT NULL, document_id TEXT NOT NULL REFERENCES accounting_documents(id), PRIMARY KEY(order_id,run_date));
+    CREATE TABLE IF NOT EXISTS stock_items (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), sku TEXT NOT NULL, name TEXT NOT NULL, reorder_level INTEGER NOT NULL, quantity INTEGER NOT NULL DEFAULT 0, value INTEGER NOT NULL DEFAULT 0, UNIQUE(workspace_id,sku));
+    CREATE TABLE IF NOT EXISTS stock_moves (id TEXT PRIMARY KEY, item_id TEXT NOT NULL REFERENCES stock_items(id), movement_date TEXT NOT NULL, quantity INTEGER NOT NULL, value INTEGER NOT NULL, journal_id TEXT NOT NULL REFERENCES journal_entries(id));
+    CREATE TABLE IF NOT EXISTS document_corrections (id TEXT PRIMARY KEY, document_id TEXT NOT NULL REFERENCES accounting_documents(id), kind TEXT NOT NULL, amount INTEGER NOT NULL, journal_id TEXT NOT NULL REFERENCES journal_entries(id));
+    CREATE TABLE IF NOT EXISTS claims (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), claimant TEXT NOT NULL, description TEXT NOT NULL, amount INTEGER NOT NULL, claim_date TEXT NOT NULL, code TEXT NOT NULL, status TEXT NOT NULL, journal_id TEXT);
+    CREATE TABLE IF NOT EXISTS closing_tasks (workspace_id TEXT NOT NULL REFERENCES workspaces(id), month TEXT NOT NULL, task TEXT NOT NULL, done INTEGER NOT NULL, PRIMARY KEY(workspace_id,month,task));
+    CREATE TABLE IF NOT EXISTS product_settings (workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id), brand_name TEXT NOT NULL, accent TEXT NOT NULL, payment_details TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS subscription_plans (workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id), plan TEXT NOT NULL, monthly_amount INTEGER NOT NULL, renewal TEXT NOT NULL, status TEXT NOT NULL);
   `);
   const dateOK = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
   const fail = message => { throw Error(message); };
@@ -80,7 +89,7 @@ module.exports = function createAccountingEngine(db, {id, now, send, parseAmount
     return a;
   }
   function documents(wid) {
-    return db.prepare(`SELECT d.*,COALESCE((SELECT SUM(p.amount_minor) FROM document_allocations p WHERE p.document_id=d.id),0) paid_minor
+    return db.prepare(`SELECT d.*,COALESCE((SELECT SUM(p.amount_minor) FROM document_allocations p WHERE p.document_id=d.id),0)+COALESCE((SELECT SUM(CASE WHEN c.kind='credit' THEN c.amount ELSE -c.amount END) FROM document_corrections c WHERE c.document_id=d.id),0) paid_minor
       FROM accounting_documents d WHERE d.workspace_id=? ORDER BY document_date DESC,reference`).all(wid);
   }
   function report(wid,from,to) {
