@@ -103,3 +103,32 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #91
 .auth-card{padding:20px}
 .stat-card{padding:14px}
 }
+
+
+/* Founder profile */
+.about-profile-page{max-width:1120px;margin:auto}
+.founder-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(220px,.7fr);overflow:hidden;border:1px solid #296b59;border-radius:24px;background:linear-gradient(120deg,#103b32,#175646 72%,#20745c);box-shadow:0 14px 35px #123c3526;color:#fff;margin-bottom:28px}
+.founder-intro{padding:clamp(24px,4vw,48px);display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.founder-kicker{font-size:10px;font-weight:750;letter-spacing:1.8px;color:#d5edaa;margin:0 0 13px}
+.founder-intro h2{color:#fff;font-size:clamp(34px,5vw,62px);letter-spacing:-2.3px;line-height:1.04;margin:0 0 13px}
+.founder-roles{color:#d5edaa;font-weight:650;font-size:clamp(13px,1.5vw,17px);line-height:1.65;margin:0 0 16px}
+.founder-bio{color:#e1eee8;font-size:15px;line-height:1.7;max-width:570px;margin:0}
+.founder-portrait{min-height:260px;position:relative;background:#65736d}
+.founder-portrait img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 35%}
+.founder-section-heading{margin-bottom:15px}
+.founder-section-heading h2{margin:3px 0 0;font-size:26px;letter-spacing:-.8px;color:var(--ink)}
+.founder-role-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.founder-role-card{border:1px solid var(--line);border-radius:16px;background:var(--premium-surface,#fff);padding:19px;box-shadow:var(--shadow)}
+.founder-role-index{display:inline-grid;place-items:center;border-radius:10px;width:34px;height:34px;background:#dcefbf;color:#174d3e;font-size:12px;font-weight:750}
+.founder-role-card h3{font-size:17px;color:var(--ink);margin:13px 0 7px}
+.founder-role-card p,.founder-product>p{font-size:13px;color:var(--muted);line-height:1.6;margin:0}
+.founder-product{display:grid;grid-template-columns:minmax(140px,.45fr) 1fr;align-items:center;gap:18px;margin-top:22px;padding:23px;border:1px solid var(--line);border-left:4px solid #a7ca65;border-radius:15px;background:var(--premium-surface,#fff)}
+.founder-product div p{color:var(--teal);font-size:10px;font-weight:750;letter-spacing:1.2px;margin:0 0 4px}
+.founder-product h2{color:var(--ink);font-size:22px;margin:0}
+.founder-status{font-size:12px;color:var(--muted);line-height:1.5;margin:15px 0}
+@media(max-width:900px){.founder-role-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.founder-hero{grid-template-columns:1fr}.founder-portrait{grid-row:1;min-height:250px}.founder-intro{padding:24px}.founder-role-grid{grid-template-columns:1fr}.founder-product{grid-template-columns:1fr}}
+
+
+.founder-contact{display:inline-flex;align-items:center;margin-top:19px;padding:10px 15px;border:1px solid #a9d48e80;border-radius:10px;background:#ffffff12;color:#e2f3c8;text-decoration:none;font-size:14px;font-weight:650;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+.founder-contact:hover,.founder-contact:focus-visible{background:#d5edaa;color:#103b32}

@@ -96,13 +96,39 @@
         const through=input(f,'Close through date','date');through.value=today();
         submit(f,'Close through date',()=>{if(!window.confirm('Close all posting dates through '+through.value+'?'))throw Error('Closing cancelled.');return post('/api/accounting/close-period',{throughDate:through.value});});
       }else if(name==='about'){
-        const hero=node('article');hero.className='about-hero';
-        const mark=node('div','PC');mark.className='about-mark';
-        const copy=node('div');copy.append(node('p','PCee Books • Product overview'));copy.firstChild.className='about-kicker';
-        copy.append(node('h2','Accounting made clearer.'),node('p','A thoughtfully designed accounting platform for Zambian businesses and accounting professionals.'));hero.append(mark,copy);root.append(hero);
-        const p=panel(root,'About PCee Books');p.append(node('p','PCee Books brings bookkeeping, financial reporting and business insights together in one workspace. It is designed to help growing businesses organise their records and understand their financial position.'));
-        const credit=panel(root,'Development credit');credit.classList.add('about-credit');credit.append(node('p','Developed by Prince Chansa'),node('p','Product vision and development')); 
-        const status=panel(root,'Product status');status.append(node('p','Development preview. Reporting and statutory calculations require professional review. Preview records are temporary.'));
+        root.classList.add('about-profile-page');
+        const hero=node('article');hero.className='founder-hero';
+        const intro=node('div');intro.className='founder-intro';
+        const badge=node('p','FOUNDER & DEVELOPER');badge.className='founder-kicker';
+        const name=node('h2','Prince Chansa');
+        const roles=node('p','Accountant · Business Consultant · Entrepreneur · Mentor');roles.className='founder-roles';
+        const bio=node('p','Prince Chansa is the developer of PCee Books, an accounting platform designed to help Zambian businesses organise their books, understand their finances and make informed decisions.');bio.className='founder-bio';
+        const contact=node('a','chansaprince68@gmail.com');contact.className='founder-contact';
+        contact.href='mailto:chansaprince68@gmail.com';
+        intro.append(badge,name,roles,bio,contact);
+        const portrait=node('div');portrait.className='founder-portrait';
+        const img=node('img');img.src=window.PCeeFounderPhoto||'';img.alt='Portrait of Prince Chansa';portrait.append(img);
+        hero.append(intro,portrait);root.append(hero);
+        const section=node('section');section.className='founder-details';
+        const heading=node('div');heading.className='founder-section-heading';
+        const eyebrow=node('p','THE PERSON BEHIND PCee BOOKS');eyebrow.className='eyebrow';
+        heading.append(eyebrow,node('h2','Professional focus'));section.append(heading);
+        const grid=node('div');grid.className='founder-role-grid';
+        [
+          ['01','Accountant','Financial records, reporting and practical accounting systems.'],
+          ['02','Business Consultant','Helping businesses strengthen their processes and financial decisions.'],
+          ['03','Entrepreneur','Building practical solutions for growing businesses.'],
+          ['04','Mentor','Supporting others through learning, guidance and professional development.']
+        ].forEach(([number,title,description])=>{
+          const card=node('article');card.className='founder-role-card';
+          const index=node('span',number);index.className='founder-role-index';
+          card.append(index,node('h3',title),node('p',description));grid.append(card);
+        });
+        section.append(grid);root.append(section);
+        const product=node('article');product.className='founder-product';
+        const productTitle=node('div');productTitle.append(node('p','ABOUT THE PLATFORM'),node('h2','PCee Books'));
+        product.append(productTitle,node('p','PCee Books brings bookkeeping, financial statements and business insights together in one workspace for Zambian SMEs.'));root.append(product);
+        const status=node('p','Development preview. Reporting and statutory calculations require professional review. Preview records are temporary.');status.className='founder-status';root.append(status);
       }
     }catch(x){notice(x.message,true);}
   }
