@@ -33,3 +33,12 @@
 .match-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #e3ece4}
 .match-row select{min-width:180px;max-width:100%;padding:9px;border:1px solid #cadbd1;border-radius:8px}
 @media(max-width:700px){.insight-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.tool-tabs{gap:5px}.tool-tab{font-size:11px;padding:7px 10px}}
+
+.about-hero{display:flex;align-items:center;gap:22px;padding:30px;margin:0 0 18px;border-radius:18px;background:linear-gradient(125deg,#123c35 0%,#175b4c 68%,#28755d 100%);color:#fff;box-shadow:0 8px 24px #123c3526;border:1px solid #286653}
+.about-mark{width:70px;height:70px;flex:none;display:grid;place-items:center;border-radius:20px;background:#dcef9b;color:#123c35;font-size:23px;font-weight:850;letter-spacing:-1px;box-shadow:0 4px 12px #092c2438}
+.about-hero .about-kicker{margin:0 0 7px;color:#dcef9b;text-transform:uppercase;letter-spacing:1.4px;font-size:10px;font-weight:750}
+.about-hero h2{margin:0;color:#fff;font-size:clamp(24px,3vw,38px);line-height:1.15;letter-spacing:-1px}
+.about-hero p:not(.about-kicker){margin:10px 0 0;color:#d8e9df;font-size:14px;max-width:620px;line-height:1.6}
+.page .about-credit{border-left:4px solid #a7ca65;background:#f5faed}
+.page .about-credit p:first-of-type{font-weight:750;color:#174d3e;font-size:17px;margin-bottom:2px}
+@media(max-width:600px){.about-hero{padding:20px;align-items:flex-start;flex-direction:column;gap:12px}.about-mark{width:50px;height:50px;border-radius:14px;font-size:17px}}

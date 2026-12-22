@@ -96,7 +96,13 @@
         const through=input(f,'Close through date','date');through.value=today();
         submit(f,'Close through date',()=>{if(!window.confirm('Close all posting dates through '+through.value+'?'))throw Error('Closing cancelled.');return post('/api/accounting/close-period',{throughDate:through.value});});
       }else if(name==='about'){
-        const p=panel(root,'PCee Books');p.append(node('p','Accounting software for Zambian SMEs'),node('p','Developed by Prince Chansa'),node('p','Development preview · reporting and statutory calculations require professional review.'));
+        const hero=node('article');hero.className='about-hero';
+        const mark=node('div','PC');mark.className='about-mark';
+        const copy=node('div');copy.append(node('p','PCee Books • Product overview'));copy.firstChild.className='about-kicker';
+        copy.append(node('h2','Accounting made clearer.'),node('p','A thoughtfully designed accounting platform for Zambian businesses and accounting professionals.'));hero.append(mark,copy);root.append(hero);
+        const p=panel(root,'About PCee Books');p.append(node('p','PCee Books brings bookkeeping, financial reporting and business insights together in one workspace. It is designed to help growing businesses organise their records and understand their financial position.'));
+        const credit=panel(root,'Development credit');credit.classList.add('about-credit');credit.append(node('p','Developed by Prince Chansa'),node('p','Product vision and development')); 
+        const status=panel(root,'Product status');status.append(node('p','Development preview. Reporting and statutory calculations require professional review. Preview records are temporary.'));
       }
     }catch(x){notice(x.message,true);}
   }
