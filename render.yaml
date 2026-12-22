@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: pcee-books-preview
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 24.0.0
+      - key: HOST
+        value: 0.0.0.0
+      - key: PCEE_EPHEMERAL
+        value: "1"
