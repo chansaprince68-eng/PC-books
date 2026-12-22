@@ -79,7 +79,7 @@ const server=http.createServer(async(req,res)=>{
 res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','same-origin');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
 const url=new URL(req.url,'http://'+(req.headers.host||HOST));if(url.pathname.startsWith('/api/')){try{await api(req,res,url)}catch(e){console.error(e);if(!res.headersSent)send(res,500,{error:'Something went wrong.'})}return;}
 const request=url.pathname==='/'?'/index.html':url.pathname,file=path.resolve(pub,'.'+request);if(!file.startsWith(pub+path.sep))return send(res,403,{error:'Forbidden.'});
-const flatAssets=new Set(['index.html','app.js','accounting-ui.js','insights-ui.js','styles.css','favicon.svg']);
+const flatAssets=new Set(['index.html','app.js','accounting-ui.js','insights-ui.js','design-ui.js','styles.css','favicon.svg']);
 const asset=flatAssets.has(request.slice(1))&&!fs.existsSync(file)?path.join(dir,request.slice(1)):file;
 fs.readFile(asset,(err,data)=>{if(err)return send(res,404,{error:'Page not found.'});const type=file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.svg')?'image/svg+xml':'application/octet-stream';res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'});res.end(data);});});
 server.listen(PORT,HOST,()=>console.log('PCee Books is available at http://'+HOST+':'+PORT));
