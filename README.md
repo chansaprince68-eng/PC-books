@@ -27,3 +27,5 @@ The centre includes a guided, rules-based accounting assistant, invoice branding
 
 ## Resource centre images
 The included logos and publication images are credited in the Resource Centre under Image sources and usage. ZICA highlights refresh from the institution's homepage when available, with selected publications shown as a fallback. Other institutions' images are curated. Logo uploads are stored in the current browser. Confirm any necessary permissions before commercial publication.
+
+The Zambia Resource Centre includes the ZICA Issue 34 article by Chansa Prince, with its title panel and author portrait. It also includes PACRA, ZRA, NAPSA and ZIHRM logos. Source links and image usage information appear in the Resource Centre.
