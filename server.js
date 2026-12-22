@@ -48,6 +48,16 @@ catch(e){try{db.exec('ROLLBACK')}catch{}if(String(e.message).includes('UNIQUE'))
 if(url.pathname==='/api/login'){const email=String(b.email||'').trim().toLowerCase(),pass=String(b.password||''),u=db.prepare('SELECT id,salt,password_hash FROM users WHERE email=?').get(email);if(!u||!equal(hashPass(pass,u.salt),u.password_hash))return send(res,401,{error:'Email or password is incorrect.'});return send(res,200,{ok:true},{'Set-Cookie':makeCookie(u.id)});}
 if(url.pathname==='/api/logout'){const raw=cookies(req.headers.cookie).pcee_session;if(raw)db.prepare('DELETE FROM sessions WHERE token_hash=?').run(crypto.createHash('sha256').update(raw).digest('hex'));return send(res,200,{ok:true},{'Set-Cookie':'pcee_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0'});}
 const a=auth(req);if(!a)return send(res,401,{error:'Please sign in again.'});
+if(url.pathname==='/api/receipt-text'){
+  const image=String(b.image||'');if(!/^data:image\/(jpeg|png);base64,/.test(image))return send(res,400,{error:'Choose a JPEG or PNG receipt.'});
+  let worker;try{const {createWorker}=require('tesseract.js');const language=require('@tesseract.js-data/eng');worker=await createWorker('eng',1,{langPath:language.langPath});const result=await worker.recognize(Buffer.from(image.split(',')[1],'base64'));return send(res,200,{text:result.data.text.slice(0,20000)});}
+  catch(e){return send(res,400,{error:'Receipt reading failed. Enter the receipt details manually.'});}finally{if(worker)await worker.terminate();}
+}
+if(url.pathname==='/api/read-workbook'){
+  try{const Excel=require('exceljs');const workbook=new Excel.Workbook();await workbook.xlsx.load(Buffer.from(String(b.data||''),'base64'));const sheet=workbook.worksheets[0];if(!sheet)throw Error();
+    const rows=[];sheet.eachRow((row,n)=>{if(n<=1001)rows.push(row.values.slice(1).map(v=>v instanceof Date?v.toISOString().slice(0,10):String(v??'')));});return send(res,200,{rows});}
+  catch(e){return send(res,400,{error:'Could not read this Excel workbook. Try a CSV file.'});}
+}
 if(accounting(req,res,url,a,b))return;
 if(url.pathname==='/api/journals'){
 const memo=String(b.memo||'').trim().slice(0,240),date=String(b.entryDate||''),lines=Array.isArray(b.lines)?b.lines:[];
@@ -69,7 +79,7 @@ const server=http.createServer(async(req,res)=>{
 res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','same-origin');res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'self'; form-action 'self'; frame-ancestors 'none'");
 const url=new URL(req.url,'http://'+(req.headers.host||HOST));if(url.pathname.startsWith('/api/')){try{await api(req,res,url)}catch(e){console.error(e);if(!res.headersSent)send(res,500,{error:'Something went wrong.'})}return;}
 const request=url.pathname==='/'?'/index.html':url.pathname,file=path.resolve(pub,'.'+request);if(!file.startsWith(pub+path.sep))return send(res,403,{error:'Forbidden.'});
-const flatAssets=new Set(['index.html','app.js','accounting-ui.js','styles.css']);
+const flatAssets=new Set(['index.html','app.js','accounting-ui.js','insights-ui.js','styles.css']);
 const asset=flatAssets.has(request.slice(1))&&!fs.existsSync(file)?path.join(dir,request.slice(1)):file;
 fs.readFile(asset,(err,data)=>{if(err)return send(res,404,{error:'Page not found.'});const type=file.endsWith('.html')?'text/html; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':file.endsWith('.js')?'text/javascript; charset=utf-8':'application/octet-stream';res.writeHead(200,{'Content-Type':type,'Cache-Control':'no-store'});res.end(data);});});
 server.listen(PORT,HOST,()=>console.log('PCee Books is available at http://'+HOST+':'+PORT));

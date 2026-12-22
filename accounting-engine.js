@@ -43,6 +43,12 @@ module.exports = function createAccountingEngine(db, {id, now, send, parseAmount
     CREATE TABLE IF NOT EXISTS asset_depreciation (
       id TEXT PRIMARY KEY, asset_id TEXT NOT NULL REFERENCES asset_register(id), period_end TEXT NOT NULL,
       amount INTEGER NOT NULL, journal_id TEXT NOT NULL REFERENCES journal_entries(id), UNIQUE(asset_id,period_end));
+    CREATE TABLE IF NOT EXISTS branches (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), name TEXT NOT NULL, UNIQUE(workspace_id,name));
+    CREATE TABLE IF NOT EXISTS document_branches (document_id TEXT PRIMARY KEY REFERENCES accounting_documents(id), branch_id TEXT NOT NULL REFERENCES branches(id));
+    CREATE TABLE IF NOT EXISTS budgets (workspace_id TEXT NOT NULL REFERENCES workspaces(id), month TEXT NOT NULL, code TEXT NOT NULL, amount INTEGER NOT NULL, PRIMARY KEY(workspace_id,month,code));
+    CREATE TABLE IF NOT EXISTS reminders (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), title TEXT NOT NULL, due TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS client_register (id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), name TEXT NOT NULL, period_end TEXT NOT NULL, UNIQUE(workspace_id,name));
+    CREATE TABLE IF NOT EXISTS money_matches (workspace_id TEXT NOT NULL REFERENCES workspaces(id), reference TEXT NOT NULL, movement INTEGER NOT NULL, journal_id TEXT NOT NULL REFERENCES journal_entries(id), PRIMARY KEY(workspace_id,reference), UNIQUE(workspace_id,journal_id));
   `);
   const dateOK = s => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s+'T00:00:00Z').toISOString().slice(0,10)===s;
   const fail = message => { throw Error(message); };
@@ -104,7 +110,58 @@ module.exports = function createAccountingEngine(db, {id, now, send, parseAmount
     if (!p.startsWith('/api/accounting/')) return false;
     try {
       let result;
-      if (req.method==='GET' && p==='/api/accounting/documents') result={documents:documents(a.workspace_id)};
+      if (req.method==='GET' && p==='/api/accounting/insights') {
+        const wid=a.workspace_id,docs=documents(wid);
+        const balances=db.prepare(`SELECT a.code,a.name,a.account_type,COALESCE(SUM(l.credit_minor-l.debit_minor),0) net
+          FROM accounts a LEFT JOIN journal_lines l ON l.account_id=a.id WHERE a.workspace_id=? GROUP BY a.id ORDER BY a.code`).all(wid);
+        const branches=db.prepare('SELECT id,name FROM branches WHERE workspace_id=? ORDER BY name').all(wid);
+        const assignments=db.prepare('SELECT x.document_id,x.branch_id FROM document_branches x JOIN accounting_documents d ON d.id=x.document_id WHERE d.workspace_id=?').all(wid);
+        const budgets=db.prepare('SELECT month,code,amount FROM budgets WHERE workspace_id=? ORDER BY month').all(wid).map(x=>({...x,actual:db.prepare(`SELECT COALESCE(SUM(CASE WHEN a.account_type='income' THEN l.credit_minor-l.debit_minor ELSE l.debit_minor-l.credit_minor END),0) n FROM journal_lines l JOIN accounts a ON a.id=l.account_id JOIN journal_entries e ON e.id=l.journal_entry_id WHERE a.workspace_id=? AND a.code=? AND substr(e.entry_date,1,7)=?`).get(wid,x.code,x.month).n}));
+        result={balances,documents:docs,branches,assignments,budgets,
+          reminders:db.prepare('SELECT id,title,due,done FROM reminders WHERE workspace_id=? ORDER BY due').all(wid),
+          clients:db.prepare('SELECT id,name,period_end FROM client_register WHERE workspace_id=? ORDER BY name').all(wid),
+          matches:db.prepare('SELECT reference,movement,journal_id FROM money_matches WHERE workspace_id=?').all(wid),
+          cashEntries:db.prepare(`SELECT e.id,e.entry_date,e.memo,SUM(l.debit_minor-l.credit_minor) movement FROM journal_entries e JOIN journal_lines l ON l.journal_entry_id=e.id JOIN accounts a ON a.id=l.account_id WHERE e.workspace_id=? AND a.code IN ('1000','1010') GROUP BY e.id HAVING SUM(l.debit_minor-l.credit_minor)<>0 ORDER BY e.entry_date DESC`).all(wid)};
+      }
+      else if (req.method==='POST' && p==='/api/accounting/money-match') result=transaction(()=>{
+        const reference=String(b.reference||'').trim().slice(0,100),jid=String(b.journalId||''),movement=Number(b.movement);
+        const row=db.prepare(`SELECT SUM(l.debit_minor-l.credit_minor) movement FROM journal_entries e JOIN journal_lines l ON l.journal_entry_id=e.id JOIN accounts a ON a.id=l.account_id WHERE e.workspace_id=? AND e.id=? AND a.code IN ('1000','1010') GROUP BY e.id`).get(a.workspace_id,jid);
+        if(!reference||!Number.isSafeInteger(movement)||!row||row.movement!==movement)fail('The statement amount must equal the journal cash movement.');
+        db.prepare('INSERT INTO money_matches VALUES(?,?,?,?)').run(a.workspace_id,reference,movement,jid);event(a,'cash.matched',jid,reference);return{ok:true};
+      });
+      else if (req.method==='POST' && p==='/api/accounting/branch') result=transaction(()=>{
+        const name=String(b.name||'').trim().slice(0,100);if(!name)fail('Enter a branch name.');
+        const bid=id();db.prepare('INSERT INTO branches VALUES(?,?,?)').run(bid,a.workspace_id,name);event(a,'branch.created',bid,name);return{id:bid};
+      });
+      else if (req.method==='POST' && p==='/api/accounting/branch-assign') result=transaction(()=>{
+        const doc=documents(a.workspace_id).find(d=>d.id===b.documentId),branch=db.prepare('SELECT id FROM branches WHERE id=? AND workspace_id=?').get(String(b.branchId||''),a.workspace_id);
+        if(!doc||!branch)fail('Choose a document and branch.');
+        db.prepare('INSERT INTO document_branches VALUES(?,?) ON CONFLICT(document_id) DO UPDATE SET branch_id=excluded.branch_id').run(doc.id,branch.id);event(a,'branch.assigned',doc.id,branch.id);return{ok:true};
+      });
+      else if (req.method==='POST' && p==='/api/accounting/budget') result=transaction(()=>{
+        const month=String(b.month||''),code=String(b.code||''),n=parseAmount(b.amount),acc=account(a.workspace_id,code);
+        if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||n===null||!acc||!['income','expense'].includes(acc.account_type))fail('Choose a month, income or expense account and amount.');
+        db.prepare('INSERT INTO budgets VALUES(?,?,?,?) ON CONFLICT(workspace_id,month,code) DO UPDATE SET amount=excluded.amount').run(a.workspace_id,month,code,n);event(a,'budget.saved',code,month);return{ok:true};
+      });
+      else if (req.method==='POST' && p==='/api/accounting/reminder') result=transaction(()=>{
+        const title=String(b.title||'').trim().slice(0,160),due=String(b.due||'');if(!title||!dateOK(due))fail('Enter a reminder and date.');
+        const rid=id();db.prepare('INSERT INTO reminders VALUES(?,?,?,?,0)').run(rid,a.workspace_id,title,due);return{id:rid};
+      });
+      else if (req.method==='POST' && p==='/api/accounting/reminder-done') result=transaction(()=>{
+        db.prepare('UPDATE reminders SET done=1 WHERE id=? AND workspace_id=?').run(String(b.id||''),a.workspace_id);return{ok:true};
+      });
+      else if (req.method==='POST' && p==='/api/accounting/client') result=transaction(()=>{
+        const name=String(b.name||'').trim().slice(0,160),end=String(b.periodEnd||'');if(!name||!dateOK(end))fail('Enter a client name and reporting date.');
+        const cid=id();db.prepare('INSERT INTO client_register VALUES(?,?,?,?)').run(cid,a.workspace_id,name,end);return{id:cid};
+      });
+      else if (req.method==='POST' && p==='/api/accounting/import-journals') result=transaction(()=>{
+        if(!Array.isArray(b.rows)||!b.rows.length||b.rows.length>1000)fail('Import between 1 and 1000 rows.');
+        const groups=new Map();for(const r of b.rows){const date=String(r.date||''),memo=String(r.memo||'').trim().slice(0,200),acc=account(a.workspace_id,String(r.code||'')),d=parseAmount(r.debit||'0'),c=parseAmount(r.credit||'0');
+          if(!dateOK(date)||!memo||!acc||d===null||c===null||(d>0)===(c>0))fail('Invalid import row. Check date, memo, account code and amounts.');
+          const key=date+'|'+memo; if(!groups.has(key))groups.set(key,{date,memo,lines:[]});groups.get(key).lines.push({account:acc,d,c});}
+        const ids=[];for(const g of groups.values())ids.push(journal(a,g.date,g.memo,g.lines));return{journalIds:ids};
+      });
+      else if (req.method==='GET' && p==='/api/accounting/documents') result={documents:documents(a.workspace_id)};
       else if (req.method==='GET' && p==='/api/accounting/reports') result=report(a.workspace_id,url.searchParams.get('from')||'',url.searchParams.get('to')||'');
       else if (req.method==='GET' && p==='/api/accounting/events') result={events:db.prepare('SELECT event_type,entity_id,detail,occurred_at,actor_id FROM accounting_events WHERE workspace_id=? ORDER BY occurred_at DESC LIMIT 500').all(a.workspace_id)};
       else if (req.method==='GET' && p==='/api/accounting/assets') result={assets:db.prepare(`SELECT a.*,COALESCE(SUM(d.amount),0) depreciated FROM asset_register a LEFT JOIN asset_depreciation d ON d.asset_id=a.id WHERE a.workspace_id=? GROUP BY a.id ORDER BY acquired DESC`).all(a.workspace_id)};
