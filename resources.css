@@ -43,3 +43,20 @@
 .published-text .button{text-decoration:none}
 .resource-mark[data-institution="PACRA"],.resource-mark[data-institution="ZRA"]{background:#173c35;border-color:#173c35}
 @media(max-width:850px){.published-feature{grid-template-columns:1fr}.published-cover{height:auto;min-height:unset}.published-text{padding:17px}}
+
+.author-publications{margin:0 0 30px}
+.author-publications>h2{font-size:24px;letter-spacing:-.6px;margin:0 0 16px}
+.author-publication-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px}
+.author-publication{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--premium-surface,#fff);box-shadow:var(--shadow)}
+.author-publication-cover,.author-publication-placeholder{width:100%;height:185px;box-sizing:border-box}
+.author-publication-cover{object-fit:contain;background:#f8f8f8}
+.author-publication-placeholder{display:flex;flex-direction:column;justify-content:center;gap:9px;padding:24px 30px;background:linear-gradient(125deg,#103d34,#176953);color:#fff;border-bottom:4px solid #b9db79}
+.author-publication-placeholder small{letter-spacing:1.6px;font-size:10px;color:#d0e8ac;font-weight:700}
+.author-publication-placeholder strong{font-size:25px;line-height:1.15}
+.author-publication-placeholder span{font-size:12px;color:#d3e9de}
+.author-publication-body{padding:20px;display:flex;flex-direction:column;align-items:flex-start;flex:1;gap:8px}
+.author-publication-body h3{font-size:21px;line-height:1.25;margin:0;color:var(--ink)}
+.author-publication-body p{margin:0}
+.author-publication-body .published-author{margin:4px 0}
+.author-publication-body .button{text-decoration:none;margin-top:auto}
+.author-publication-body>small{font-size:11px}

@@ -22,13 +22,32 @@
   const group=make('details',null,'nav-group');group.open=true;group.append(make('summary','Resources'),nav);document.querySelector('.sidebar nav').append(group);
   const head=make('div',null,'page-heading'),intro=make('div');intro.append(make('p','Official websites','eyebrow'),make('h1','Zambia resource centre'),make('p','Find guidance and services from Zambian institutions.','muted'));head.append(intro);root.append(head);
   const media=window.PCeeResourceMedia||{};
-  const article=make('article',null,'published-feature'),cover=make('img',null,'published-cover');
-  cover.src=media.chansaCover;cover.alt='Title page of the ZICA student magazine article by Chansa Prince';
-  const featureText=make('div',null,'published-text'),author=make('div',null,'published-author'),portrait=make('img');portrait.src=media.chansaPortrait;portrait.alt='Chansa Prince, pictured in the magazine';
-  author.append(portrait,make('b','Prince Chansa · published as Chansa Prince'));
-  const articleLink=make('a','Read the published article ↗','button outline');articleLink.href='https://www.zica.co.zm/wp-content/uploads/2025/09/Student-Magazine-Issue-34-web.pdf#page=10';articleLink.target='_blank';articleLink.rel='noopener noreferrer';
-  featureText.append(make('p','Published author · ZICA Student Magazine','eyebrow'),make('h2','Ethics in Accounting Education'),make('p','A Non-Negotiable for Zambia’s Next Generation of Financial Leaders'),author,articleLink);
-  article.append(cover,featureText);root.append(article);
+  const publications=make('section',null,'author-publications');
+  publications.append(make('p','Prince Chansa · ZICA Student Magazine','eyebrow'),make('h2','Featured Publications'));
+  const publicationGrid=make('div',null,'author-publication-grid');
+  const items=[
+    {title:'Ethics in Accounting Education',subtitle:'A Non-Negotiable for Zambia’s Next Generation of Financial Leaders',edition:'Issue 34 · 2025',cover:media.chansaCover,portrait:media.chansaPortrait,link:'https://www.zica.co.zm/wp-content/uploads/2025/09/Student-Magazine-Issue-34-web.pdf#page=10'},
+    {title:'Thriving After Graduation',subtitle:'ZICA Student Magazine · First edition 2025',edition:'First edition · 2025',link:'https://www.zica.co.zm/category/member-resources/'}
+  ];
+  items.forEach(item=>{
+    const article=make('article',null,'author-publication');
+    if(item.cover){
+      const cover=make('img',null,'author-publication-cover');cover.src=item.cover;cover.alt='Original article title page from ZICA Student Magazine';article.append(cover);
+    }else{
+      const cover=make('div',null,'author-publication-placeholder');
+      cover.append(make('small','ZICA STUDENT MAGAZINE'),make('strong',item.title),make('span',item.edition));article.append(cover);
+    }
+    const body=make('div',null,'author-publication-body');
+    body.append(make('p',item.edition,'eyebrow'),make('h3',item.title),make('p',item.subtitle,'muted'));
+    const author=make('div',null,'published-author');
+    if(item.portrait){const portrait=make('img');portrait.src=item.portrait;portrait.alt='Prince Chansa';author.append(portrait);}
+    author.append(make('b','Prince Chansa'));body.append(author);
+    const link=make('a',item.cover?'Read the published article ↗':'Visit ZICA resources ↗','button outline');
+    link.href=item.link;link.target='_blank';link.rel='noopener noreferrer';body.append(link);
+    if(!item.cover)body.append(make('small','Direct article link and original cover pending.','muted'));
+    article.append(body);publicationGrid.append(article);
+  });
+  publications.append(publicationGrid);root.append(publications);
   const highlights=make('section',null,'resource-highlights'),highlightHead=make('div',null,'widget-heading');
   highlightHead.append(make('h2','Featured publications and photos'));const status=make('small','Selected publications','premium-muted');highlightHead.append(status);highlights.append(highlightHead);
   const storyGrid=make('div',null,'resource-story-grid');highlights.append(storyGrid);root.append(highlights);
