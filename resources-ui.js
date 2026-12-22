@@ -20,22 +20,52 @@
   nav.onclick=()=>{page('resources');document.body.classList.remove('mobile-nav-open');};
   const group=make('details',null,'nav-group');group.open=true;group.append(make('summary','Resources'),nav);document.querySelector('.sidebar nav').append(group);
   const head=make('div',null,'page-heading'),intro=make('div');intro.append(make('p','Official websites','eyebrow'),make('h1','Zambia resource centre'),make('p','Find guidance and services from Zambian institutions.','muted'));head.append(intro);root.append(head);
+  const media=window.PCeeResourceMedia||{},highlights=make('section',null,'resource-highlights'),highlightHead=make('div',null,'widget-heading');
+  highlightHead.append(make('h2','Featured publications and photos'));const status=make('small','Selected publications','premium-muted');highlightHead.append(status);highlights.append(highlightHead);
+  const storyGrid=make('div',null,'resource-story-grid');highlights.append(storyGrid);root.append(highlights);
+  const featured=[
+    {institution:'ZICA',title:'September 2026 ZICA exam results',date:'10 Oct 2026',image:media.zicaResults,link:'https://www.zica.co.zm/2026/10/24/press-release-by-the-zica-ceo-september-2026-zica-exam-results/'},
+    {institution:'ZICA',title:'Accountability training for local leaders',date:'9 Sep 2026',image:media.zicaCdf,link:'https://www.zica.co.zm/2026/09/15/zica-urged-to-train-mps-mayors-and-councilors-on-cdf-accountability/'},
+    {institution:'NHIMA',title:'NHIMA membership guide',date:'2025 brochure',image:media.nhimaCover,link:'https://www.nhima.co.zm/wp-content/uploads/2025/09/All-you-need-to-know-Brochure-2025.pdf'}
+  ];
+  function drawStories(stories){
+    storyGrid.replaceChildren();stories.filter(x=>x.image).forEach(x=>{
+      const card=make('article',null,'resource-story'),img=make('img');img.src=x.image;img.alt=x.institution+' publication image';img.loading='lazy';
+      const text=make('div',null,'resource-story-text'),link=make('a','Read source ↗','resource-story-link');link.href=x.link;link.target='_blank';link.rel='noopener noreferrer';
+      text.append(make('small',x.institution+' · '+x.date),make('h3',x.title),link);card.append(img,text);storyGrid.append(card);
+    });
+  }
+  drawStories(featured);
+  let requested=false;
+  nav.addEventListener('click',async()=>{
+    if(requested)return;requested=true;
+    try{const r=await req('/api/resource-news');if(r.stories?.length){drawStories([...r.stories,featured[2]]);status.textContent='ZICA website highlights · checked '+new Date(r.updatedAt).toLocaleDateString();}}
+    catch{}finally{setTimeout(()=>{requested=false;},1800000);}
+  });
   const controls=make('div',null,'resource-controls'),search=make('input'),filter=make('select');
   search.type='search';search.placeholder='Search institutions or topics';search.setAttribute('aria-label','Search institutions');filter.setAttribute('aria-label','Filter by category');
   ['All categories','Accounting','Financial sector','Tax and payroll','Business regulation','Saved links'].forEach(v=>{const o=make('option',v);o.value=v;filter.append(o);});
   controls.append(search,filter);root.append(controls);
   const grid=make('div',null,'resource-grid');root.append(grid,make('p','Links open external websites. Listing an institution does not imply endorsement or a connection to PCee Books.','resource-note'));
   let saved=[];try{saved=JSON.parse(localStorage.getItem('pcee-resource-saved')||'[]');if(!Array.isArray(saved))saved=[];}catch{saved=[];}
+  let logos={};try{logos=JSON.parse(localStorage.getItem('pcee-resource-logos')||'{}')||{};}catch{}
   function draw(){
     const q=search.value.trim().toLowerCase(),cat=filter.value;grid.replaceChildren();
     const rows=institutions.filter(x=>(cat==='All categories'||cat==='Saved links'&&saved.includes(x[0])||cat===x[2])&&x.slice(0,4).join(' ').toLowerCase().includes(q));
     rows.forEach(([short,name,category,desc,url])=>{
       const card=make('article',null,'panel resource-card'),top=make('div',null,'resource-card-top'),mark=make('span',short,'resource-mark'),fav=make('button',saved.includes(short)?'★ Saved':'☆ Save','resource-fav');fav.type='button';fav.setAttribute('aria-pressed',String(saved.includes(short)));
       fav.onclick=()=>{saved=saved.includes(short)?saved.filter(x=>x!==short):[...saved,short];localStorage.setItem('pcee-resource-saved',JSON.stringify(saved));draw();};
+      const logo=logos[short]||media[short];if(logo){mark.replaceChildren();const img=make('img');img.src=logo;img.alt=name+' logo';mark.append(img);mark.classList.add('has-logo');}
       top.append(mark,fav);card.append(top,make('p',category,'resource-category'),make('h2',name),make('p',desc));
       const link=make('a','Visit official website ↗','button outline');link.href=url;link.target='_blank';link.rel='noopener noreferrer';card.append(link);grid.append(card);
+      const upload=make('label',logo?'Replace logo':'Add official logo','resource-logo-upload'),file=make('input');file.type='file';file.accept='image/png,image/jpeg,image/webp';
+      file.onchange=()=>{const f=file.files[0];if(!f)return;if(f.size>150000||!['image/png','image/jpeg','image/webp'].includes(f.type)){notice('Choose a PNG, JPEG or WebP under 150 KB.',true);return;}
+        const reader=new FileReader();reader.onload=()=>{logos[short]=String(reader.result);try{localStorage.setItem('pcee-resource-logos',JSON.stringify(logos));draw();}catch{notice('This browser could not save the logo.',true);}};reader.readAsDataURL(f);};
+      upload.append(file);card.append(upload);
     });
     if(!rows.length)grid.append(make('p','No matching institutions. Try another search or category.','resource-note'));
   }
+  const credit=make('details',null,'resource-credits');credit.append(make('summary','Image sources and usage'),make('p','Logos and publication images belong to their respective owners. Obtain any permissions needed for commercial display. Uploaded logos are saved in this browser.'));
+  [['ZICA','https://www.zica.co.zm/'],['SEC and BoZ logo reference','https://www.seczambia.org.zm/about/'],['PIA','https://www.pia.org.zm/?page_id=10438'],['PACRA','https://www.pacra.org.zm/'],['FIC','https://www.fic.gov.zm/'],['NHIMA brochure','https://www.nhima.co.zm/wp-content/uploads/2025/09/All-you-need-to-know-Brochure-2025.pdf']].forEach(([t,u])=>{const a=make('a',t+' ↗');a.href=u;a.target='_blank';a.rel='noopener noreferrer';credit.append(a);});root.append(credit);
   search.oninput=draw;filter.onchange=draw;draw();
 })();

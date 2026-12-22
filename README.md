@@ -24,3 +24,6 @@ Subscriptions are administrative records. This release does not collect payments
 ## Business centre
 
 The centre includes a guided, rules-based accounting assistant, invoice branding and print-to-PDF, CSV bank matching, weighted-average stock movements, and a monthly tax review. Stock receipts credit the bank account and issues post cost of sales. Sales invoices are entered separately. Tax review displays posted amounts and requires professional verification. It does not submit returns to ZRA.
+
+## Resource centre images
+The included logos and publication images are credited in the Resource Centre under Image sources and usage. ZICA highlights refresh from the institution's homepage when available, with selected publications shown as a fallback. Other institutions' images are curated. Logo uploads are stored in the current browser. Confirm any necessary permissions before commercial publication.
