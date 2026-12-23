@@ -22,15 +22,40 @@
   const group=make('details',null,'nav-group');group.open=true;group.append(make('summary','Resources'),nav);document.querySelector('.sidebar nav').append(group);
   const head=make('div',null,'page-heading'),intro=make('div');intro.append(make('p','Official websites','eyebrow'),make('h1','Zambia resource centre'),make('p','Find guidance and services from Zambian institutions.','muted'));head.append(intro);root.append(head);
   const media=window.PCeeResourceMedia||{};
+  const carousels=[];
+  function carousel(parent,interval,label,render){
+    const frame=make('div',null,'resource-carousel'),viewport=make('div',null,'resource-carousel-view');
+    const tools=make('div',null,'resource-carousel-controls'),prev=make('button','←'),next=make('button','→'),pause=make('button','Pause'),count=make('span','', 'resource-carousel-count');
+    [prev,next,pause].forEach(b=>b.type='button');
+    prev.setAttribute('aria-label','Previous '+label);next.setAttribute('aria-label','Next '+label);
+    frame.setAttribute('aria-label',label);frame.setAttribute('role','region');
+    tools.append(prev,count,next,pause);frame.append(viewport,tools);parent.append(frame);
+    let entries=[],index=0,timer=null,paused=window.matchMedia('(prefers-reduced-motion: reduce)').matches,interacting=false;
+    function show(){viewport.replaceChildren();if(entries.length)viewport.append(render(entries[index]));count.textContent=entries.length?(index+1)+' / '+entries.length:'No items';}
+    function schedule(){clearInterval(timer);timer=null;
+      pause.textContent=paused?'Play':'Pause';pause.setAttribute('aria-label',(paused?'Play ':'Pause ')+label);
+      tools.hidden=entries.length<2;
+      if(entries.length>1&&!paused&&!interacting&&root.classList.contains('active')&&!document.hidden)
+        timer=setInterval(()=>{index=(index+1)%entries.length;show();},interval);
+    }
+    function move(step){if(!entries.length)return;index=(index+step+entries.length)%entries.length;show();schedule();}
+    prev.onclick=()=>move(-1);next.onclick=()=>move(1);pause.onclick=()=>{paused=!paused;schedule();};
+    frame.addEventListener('focusin',()=>{interacting=true;schedule();});
+    frame.addEventListener('focusout',e=>{if(!frame.contains(e.relatedTarget)){interacting=false;schedule();}});
+    document.addEventListener('visibilitychange',schedule);
+    new MutationObserver(schedule).observe(root,{attributes:true,attributeFilter:['class']});
+    carousels.push(schedule);
+    return {set(items){entries=items;index=0;show();schedule();}};
+  }
   const publications=make('section',null,'author-publications');
-  publications.append(make('p','Prince Chansa · ZICA Student Magazine','eyebrow'),make('h2','Featured Publications'));
-  const publicationGrid=make('div',null,'author-publication-grid');
+  publications.append(make('p','Prince Chansa · ZICA Student Magazine','eyebrow'),make('h2','Featured Publications'),make('p','Your featured articles rotate every 5 minutes.','muted'));
+  root.append(publications);
   const items=[
     {title:'Ethics in Accounting Education',subtitle:'A Non-Negotiable for Zambia’s Next Generation of Financial Leaders',edition:'Issue 34 · 2025',cover:media.chansaCover,portrait:media.chansaPortrait,link:'https://www.zica.co.zm/wp-content/uploads/2025/09/Student-Magazine-Issue-34-web.pdf#page=10'},
     {title:'Thriving After Graduation',subtitle:'ZICA Student Magazine · First edition 2025',edition:'First edition · 2025',link:'https://www.zica.co.zm/category/member-resources/'}
   ];
-  items.forEach(item=>{
-    const article=make('article',null,'author-publication');
+  const authorCarousel=carousel(publications,300000,'featured publications',item=>{
+    const article=make('article',null,'author-publication author-publication-slide');
     if(item.cover){
       const cover=make('img',null,'author-publication-cover');cover.src=item.cover;cover.alt='Original article title page from ZICA Student Magazine';article.append(cover);
     }else{
@@ -45,31 +70,38 @@
     const link=make('a',item.cover?'Read the published article ↗':'Visit ZICA resources ↗','button outline');
     link.href=item.link;link.target='_blank';link.rel='noopener noreferrer';body.append(link);
     if(!item.cover)body.append(make('small','Direct article link and original cover pending.','muted'));
-    article.append(body);publicationGrid.append(article);
-  });
-  publications.append(publicationGrid);root.append(publications);
+    article.append(body);return article;
+  });authorCarousel.set(items);
   const highlights=make('section',null,'resource-highlights'),highlightHead=make('div',null,'widget-heading');
-  highlightHead.append(make('h2','Featured publications and photos'));const status=make('small','Selected publications','premium-muted');highlightHead.append(status);highlights.append(highlightHead);
-  const storyGrid=make('div',null,'resource-story-grid');highlights.append(storyGrid);root.append(highlights);
-  const featured=[
-    {institution:'ZICA',title:'September 2026 ZICA exam results',date:'10 Oct 2026',image:media.zicaResults,link:'https://www.zica.co.zm/2026/10/24/press-release-by-the-zica-ceo-september-2026-zica-exam-results/'},
-    {institution:'ZICA',title:'Accountability training for local leaders',date:'9 Sep 2026',image:media.zicaCdf,link:'https://www.zica.co.zm/2026/09/15/zica-urged-to-train-mps-mayors-and-councilors-on-cdf-accountability/'},
-    {institution:'NHIMA',title:'NHIMA membership guide',date:'2025 brochure',image:media.nhimaCover,link:'https://www.nhima.co.zm/wp-content/uploads/2025/09/All-you-need-to-know-Brochure-2025.pdf'}
-  ];
-  function drawStories(stories){
-    storyGrid.replaceChildren();stories.filter(x=>x.image).forEach(x=>{
-      const card=make('article',null,'resource-story'),img=make('img');img.src=x.image;img.alt=x.institution+' publication image';img.loading='lazy';
-      const text=make('div',null,'resource-story-text'),link=make('a','Read source ↗','resource-story-link');link.href=x.link;link.target='_blank';link.rel='noopener noreferrer';
-      text.append(make('small',x.institution+' · '+x.date),make('h3',x.title),link);card.append(img,text);storyGrid.append(card);
-    });
-  }
-  drawStories(featured);
-  let requested=false;
-  nav.addEventListener('click',async()=>{
-    if(requested)return;requested=true;
-    try{const r=await req('/api/resource-news');if(r.stories?.length){drawStories([...r.stories,featured[2]]);status.textContent='ZICA website highlights · checked '+new Date(r.updatedAt).toLocaleDateString();}}
-    catch{}finally{setTimeout(()=>{requested=false;},1800000);}
+  highlightHead.append(make('h2','Institution updates'));const status=make('small','Checking official sources daily','premium-muted');highlightHead.append(status);highlights.append(highlightHead);root.append(highlights);
+  const newsCarousel=carousel(highlights,30000,'institution updates',x=>{
+    const card=make('article',null,'resource-story resource-news-slide'),visual=make('div',null,'resource-news-visual');
+    const image=x.image||media[x.institution];
+    if(image){const img=make('img');img.src=image;img.alt=x.institution+' image';img.onerror=()=>{img.remove();visual.append(make('strong',x.institution));};visual.append(img);}
+    else visual.append(make('strong',x.institution));
+    const text=make('div',null,'resource-story-text'),link=make('a','Visit official source ↗','resource-story-link');
+    link.href=x.link;link.target='_blank';link.rel='noopener noreferrer';
+    text.append(make('small',[x.institution,x.date].filter(Boolean).join(' · ')),make('h3',x.title),link);
+    card.append(visual,text);return card;
   });
+  const directory=institutions.map(([name,full,,,link])=>({institution:name,title:full+' · Official website',link}));
+  newsCarousel.set(directory);
+  let lastCheck=0,inFlight=false;
+  async function refreshNews(){
+    if(inFlight||Date.now()-lastCheck<86400000)return;
+    inFlight=true;
+    try{
+      const r=await req('/api/resource-news');
+      const stories=Array.isArray(r.stories)?r.stories:[];
+      const present=new Set(stories.map(x=>x.institution));
+      newsCarousel.set([...stories,...directory.filter(x=>!present.has(x.institution))]);
+      status.textContent=r.updatedAt?'Sources checked · '+new Date(r.updatedAt).toLocaleDateString('en-GB')+' · slides every 30 seconds':'Official links · news sources currently unavailable';
+      lastCheck=Date.now();
+    }catch{status.textContent='Official links · news refresh unavailable';lastCheck=Date.now()-300000;}
+    finally{inFlight=false;}
+  }
+  nav.addEventListener('click',refreshNews);
+  setInterval(()=>{if(root.classList.contains('active'))refreshNews();},60000);
   const controls=make('div',null,'resource-controls'),search=make('input'),filter=make('select');
   search.type='search';search.placeholder='Search institutions or topics';search.setAttribute('aria-label','Search institutions');filter.setAttribute('aria-label','Filter by category');
   ['All categories','Accounting','Financial sector','Tax and payroll','Human resources','Business regulation','Saved links'].forEach(v=>{const o=make('option',v);o.value=v;filter.append(o);});

@@ -60,3 +60,26 @@
 .author-publication-body .published-author{margin:4px 0}
 .author-publication-body .button{text-decoration:none;margin-top:auto}
 .author-publication-body>small{font-size:11px}
+
+
+/* Rotating institutional updates and featured publications */
+.resource-carousel{margin-top:14px}
+.resource-carousel-view>article{animation:resource-slide-in .4s ease both}
+.author-publication-slide{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:215px}
+.author-publication-slide .author-publication-cover,.author-publication-slide .author-publication-placeholder{height:100%;min-height:215px;max-height:280px}
+.author-publication-slide .author-publication-body{justify-content:center;padding:clamp(18px,3vw,32px)}
+.author-publication-slide .button{margin-top:8px}
+.resource-news-slide{display:grid;grid-template-columns:minmax(130px,.55fr) minmax(0,1fr);min-height:155px}
+.resource-news-visual{display:grid;place-items:center;background:linear-gradient(135deg,#123e34,#21725a);min-height:155px;overflow:hidden;color:#dcefbf}
+.resource-news-visual img{width:100%;height:155px;object-fit:contain;background:#fff}
+.resource-news-visual strong{font-size:clamp(20px,4vw,38px);letter-spacing:1px}
+.resource-news-slide .resource-story-text{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:20px}
+.resource-news-slide .resource-story-text h3{font-size:clamp(17px,2.2vw,23px)}
+.resource-carousel-controls{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:9px}
+.resource-carousel-controls[hidden]{display:none}
+.resource-carousel-controls button{border:1px solid var(--line);border-radius:9px;padding:6px 12px;background:var(--premium-surface,#fff);color:var(--ink);font:inherit;cursor:pointer}
+.resource-carousel-count{font-size:12px;color:var(--muted);min-width:45px;text-align:center}
+.author-publications>p.muted{margin:0 0 8px;font-size:13px}
+@keyframes resource-slide-in{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:650px){.author-publication-slide{grid-template-columns:1fr}.author-publication-slide .author-publication-cover,.author-publication-slide .author-publication-placeholder{height:165px;min-height:165px}.resource-news-slide{grid-template-columns:1fr}.resource-news-visual{min-height:90px}.resource-news-visual img{height:110px}}
+@media(prefers-reduced-motion:reduce){.resource-carousel-view>article{animation:none}}
